@@ -14,6 +14,24 @@ links.onclick = () => setMenu(false);
 addEventListener('keydown', e => { if (e.key === 'Escape' && links.classList.contains('open')) { setMenu(false); menu.focus(); } });
 document.addEventListener('click', e => { if (!nav.contains(e.target)) setMenu(false); });
 
+// ---------- opening video ----------
+// A still is shown first. The video comes after the page has loaded, and never for visitors who asked for less motion or less data.
+{
+  const film = $('#film'), hold = $('#hold'), tall = matchMedia('(orientation: portrait)'); let video = null, held = false, seen = true;
+  const play = () => { if (!video) return; if (held || !seen) video.pause(); else video.play().catch(() => {}); };
+  const load = () => {
+    video?.pause(); video?.removeAttribute('src'); video?.load(); video?.remove(); video = null; hold.hidden = true;
+    if (calm.matches || navigator.connection?.saveData) return;
+    const v = video = document.createElement('video'); v.muted = v.loop = v.playsInline = true; v.preload = 'auto'; v.tabIndex = -1; v.setAttribute('aria-hidden', 'true');
+    v.addEventListener('playing', () => { v.classList.add('on'); hold.hidden = false; }, { once: true });
+    v.src = `hero/${tall.matches ? 'tall' : 'wide'}.mp4`; film.append(v); play();
+  };
+  hold.onclick = () => { held = !held; hold.classList.toggle('off', held); hold.setAttribute('aria-label', held ? 'Play the video' : 'Pause the video'); play(); };
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; play(); }).observe(film);
+  tall.addEventListener('change', load); calm.addEventListener('change', load);
+  if (document.readyState === 'complete') load(); else addEventListener('load', load, { once: true });
+}
+
 // ---------- tabs ----------
 function tabs(list, pick) {
   const b = [...list.querySelectorAll('[role=tab]')];

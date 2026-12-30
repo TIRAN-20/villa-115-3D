@@ -6,6 +6,7 @@ A homepage (`index.html`) and a walkable three.js tour (`tour.html`) of a real r
 
 - `src/home/`: the homepage. `config.js` holds the booking contacts, `data.js` the days, floor plan and seasons, `openTour` in `home.js` puts the tour in the page
 - `tools/photos.mjs`: `node tools/photos.mjs FOLDER` turns `NN-name.jpg` files into the two sizes in `public/photos/`. If the sizes change, change the `srcset` widths in `index.html` and `home.js` too
+- `tools/hero.sh`: `sh tools/hero.sh WIDE.mp4 TALL.mp4` makes the homepage's opening videos and their stills in `public/hero/`: wide for landscape screens, tall for portrait ones
 - `src/main.js`: the tour's camera, controls and frame loop, and `still()`, which freezes one exact moment
 - `src/files.js`: downloads the shapes and pictures. Phones get the half-size pictures in `public/villa/phone/`
 - `src/world.js`: builds the villa: materials, glass, mirrors, water, sky, and what each room reflects. `order` stops walls speckling through each other
