@@ -41,6 +41,7 @@ Run `npm run shot` before and after, and look at both pictures yourself.
 ## Look of the pages
 
 - The photos carry the colour. Everything round them is plain: pale plaster background, near-black text, one deep pool green for buttons, sizes and the chosen item. The colours are the variables at the top of `src/home/home.css` and `src/style.css`; keep the two the same.
-- One typeface, Instrument Sans, in 400 and 500. No capitals for labels, no coloured words in headings, no pills, badges, glows or gradients (the one shade is under the hero text, so it can be read).
+- One typeface, Instrument Sans, in 400 and 500, and 700 for the opening headline only. No capitals for labels, no coloured words in headings, no pills, badges, glows or gradients (the one shade is under the hero text, so it can be read).
+- The opening video plays straight away: the owner doesn't want it revealed or covered. Only the words over it are animated, once and quietly
 - The one special detail is the measuring line with the real room size, under the room photos and on the floor plan. Sizes come from `ROOMS` in `src/villa.js`.
 - Plain words that are true of this villa. No full stop after headings, labels and buttons.
