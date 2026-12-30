@@ -1,0 +1,37 @@
+# Villa 115: website and 3D tour
+
+A homepage (`index.html`) and a walkable three.js tour (`tour.html`) of a real rental villa. `npm run dev` to run, `npm run build` to build. The owner deploys `main` on Vercel.
+
+## Where things are
+
+- `src/home/`: the homepage. `config.js` holds the booking contacts, `data.js` the days, floor plan and seasons, `openTour` in `home.js` puts the tour in the page
+- `src/main.js`: the tour's camera, controls and frame loop, and `still()`, which freezes one exact moment
+- `src/files.js`: downloads the shapes and pictures. Phones get the half-size pictures in `public/villa/phone/`
+- `src/world.js`: builds the villa: materials, glass, mirrors, water, sky, and what each room reflects. `order` stops walls speckling through each other
+- `src/post.js`: the HDR path, tone mapped once at the end. New full-screen passes go in here
+- `src/villa.js`, `src/nav.js`, `src/plan.js`: rooms and stops, where a visitor can walk, the floor plan
+- `src/surfaces.js`: the table `M` picks maps and strengths for each material
+- `src/greenery.js`: plants, trees and grass, instanced and seeded. `cull` picks what each room can see
+- `src/sun.js`: `LOOK` sets exposure, contrast and sky tint for each zone, `STRENGTH` and `WARM` the sun
+- `src/ao.js`: small shadows. `src/reflect.js`: floor, pool and glass. `src/air.js`: sun rays and haze
+- `src/motion.js`: breeze, fans, pool light, dust. `MOVE` sets every strength
+- `src/film.js`: `FILM` sets exposure, contrast, vignette and grain; `TRUE` holds the real colours measured in the photos
+- `tools/pack.mjs`: makes `public/villa/` and `src/model.json` from the original model, which is kept in the older repository `villa-115-website-` (`public/assets`). Never edit those files by hand
+- `tools/shot.mjs`: pictures of any stop: `npm run shot -- --at living,pool`
+
+## Rules
+
+- This is a real rental. Never add furniture, rooms, views or features it doesn't have.
+- Don't change controls, camera positions, room sizes, the floor plan or where things stand.
+- The tour only walks. The owner took out the dollhouse, guided tour, photo comparison and before/after switch: don't bring them back.
+- Always daytime. No evening mode or rain.
+- Keep it light: watch the download (about 8 MB, 4 MB on phones) and graphics memory with every change.
+- Aim for 60 fps on a laptop and 30 on a phone. Use a lighter version on phones.
+- Never use `Math.random` or the clock for visuals. Use `rng(seed)` and `time`.
+- The tour only redraws when `wake()` is called. Wake it only for effects that are really moving.
+- Respect the visitor's "reduced motion" setting (`calm` in `src/main.js`).
+- The tour must keep working inside the homepage and on its own page.
+
+## After a visual change
+
+Run `npm run shot` before and after, and look at both pictures yourself.
