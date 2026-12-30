@@ -2,7 +2,9 @@
   "name": "villa-115",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=20.19" },
+  "engines": {
+    "node": ">=20.19"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -10,9 +12,7 @@
     "shot": "node tools/shot.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/hanken-grotesk": "^6.0.1",
-    "@fontsource/dm-serif-display": "^6.0.0",
-    "@fontsource/space-mono": "^6.0.1",
+    "@fontsource-variable/instrument-sans": "^6.0.0",
     "three": "^0.188.0"
   },
   "devDependencies": {

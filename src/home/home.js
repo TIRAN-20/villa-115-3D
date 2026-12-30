@@ -1,49 +1,10 @@
 import { ROOMS } from '../villa.js';
-import { LINE, VILLA, NUM } from './title.js';
 import { DAYS, PINS, MONTHS } from './data.js';
 import { CONTACT, MAX_GUESTS } from './config.js';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-const lerp = (a, b, t) => a + (b - a) * t;
-const ramp = (v, a, b) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
-
-// ---------- hero: the photo shows through the title, then the title opens around it ----------
-const hero = $('#hero'), photo = $('#heroPhoto'), cut = $('#cut'), ctx = cut.getContext('2d'), intro = $('#intro'), reveal = $('#reveal');
-// The zoom aims at the stem of the "I": x centre, y centre and width in font units.
-const STEM = { x: 770.5, y: -330, w: 151 };
-const wide = new Path2D(LINE), stacked = new Path2D(VILLA);
-stacked.addPath(new Path2D(NUM), new DOMMatrix([2.2, 0, 0, 2.2, -25, 1500]));
-let W = 0, H = 0, dpr = 1, last = '';
-function size() {
-  W = cut.clientWidth; H = cut.clientHeight; dpr = Math.min(devicePixelRatio || 1, 2);
-  cut.width = Math.round(W * dpr); cut.height = Math.round(H * dpr); last = ''; draw();
-}
-function draw() {
-  const p = clamp(-hero.getBoundingClientRect().top / Math.max(1, hero.offsetHeight - H)), key = `${p.toFixed(4)}`;
-  if (key === last) return; last = key;
-  const portrait = W / H < 0.9;
-  const box = portrait ? { x: -4, y: -662, w: 2606, h: 2195 } : { x: -4, y: -662, w: 3990, h: 677 };
-  const k0 = Math.min(W * (portrait ? 0.88 : 0.86) / box.w, H * 0.5 / box.h), k1 = Math.max(W * 1.12 / STEM.w, H * 1.1 / 500);
-  const t = calm.matches ? 0 : ramp(p, 0.06, 0.62), k = k0 * (k1 / k0) ** t;
-  const fx = W / 2 + (STEM.x - box.x - box.w / 2) * k0, fy = H * 0.49 + (STEM.y - box.y - box.h / 2) * k0;
-  const ox = lerp(fx, W / 2, ramp(t, 0, 0.8)) - STEM.x * k, oy = lerp(fy, H / 2, ramp(t, 0, 0.8)) - STEM.y * k;
-  const open = calm.matches ? ramp(p, 0.3, 0.6) : t > 0.995 ? 1 : 0;
-  cut.style.opacity = 1 - open; cut.style.visibility = open === 1 ? 'hidden' : 'visible';
-  if (open < 1) {
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-over';
-    ctx.fillStyle = '#efe9d7'; ctx.fillRect(0, 0, cut.width, cut.height);
-    ctx.globalCompositeOperation = 'destination-out'; ctx.setTransform(k * dpr, 0, 0, k * dpr, ox * dpr, oy * dpr); ctx.fill(portrait ? stacked : wide);
-  }
-  // Behind the letters the photo starts closer in, on the pool and flower, then settles to the full frame.
-  const near = calm.matches ? 1 - open : 1 - ramp(t, 0, 0.42), s = 1 + near * (portrait ? 0.25 : 0.3), up = near * (portrait ? 0.45 : 0.55);
-  photo.style.transform = `translate(${(1 - s) * W * 0.1}px,${-up * H}px) scale(${s},${s})`;
-  photo.style.filter = t < 0.99 ? `saturate(${lerp(1.25, 1, t)}) brightness(${lerp(0.86, 1, t)})` : '';
-  const a = 1 - ramp(p, 0.02, 0.16), b = ramp(p, 0.68, 0.8);
-  intro.style.opacity = a; intro.style.visibility = a ? 'visible' : 'hidden';
-  reveal.style.opacity = b; reveal.style.visibility = b ? 'visible' : 'hidden'; reveal.style.transform = `translateY(${(1 - b) * 40}px)`;
-}
 
 // ---------- nav ----------
 const nav = $('#nav'), links = $('#links'), menu = $('#menu');
@@ -52,20 +13,6 @@ menu.onclick = () => setMenu(!links.classList.contains('open'));
 links.onclick = () => setMenu(false);
 addEventListener('keydown', e => { if (e.key === 'Escape' && links.classList.contains('open')) { setMenu(false); menu.focus(); } });
 document.addEventListener('click', e => { if (!nav.contains(e.target)) setMenu(false); });
-
-// ---------- headings rise word by word ----------
-for (const h of $$('[data-rise]')) {
-  let i = 0;
-  const split = n => { for (const c of [...n.childNodes]) {
-    if (c.nodeType !== 3) { split(c); continue; }
-    c.replaceWith(...c.textContent.split(/(\s+)/).filter(Boolean).map(w => {
-      if (!w.trim()) return ' ';
-      const o = document.createElement('span'), s = document.createElement('span'); o.className = 'w'; o.style.setProperty('--i', i++); s.textContent = w; o.append(s); return o;
-    }));
-  } };
-  split(h);
-}
-const seen = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); seen.unobserve(e.target); } }), { threshold: 0.25 });
 
 // ---------- tabs ----------
 function tabs(list, pick) {
@@ -76,52 +23,46 @@ function tabs(list, pick) {
 
 // ---------- days ----------
 $('#dayTabs').innerHTML = DAYS.map((d, i) => `<button role="tab" id="d${i}" aria-controls="dayPanel" aria-selected="${!i}" tabindex="${i ? -1 : 0}">${d.tab}</button>`).join('');
-let line = null;
 function day(i) {
   const d = DAYS[i], panel = $('#dayPanel'); panel.setAttribute('aria-labelledby', `d${i}`);
-  panel.innerHTML = `<article class="dayCard"><img loading="lazy" src="photos/${d.photo}.webp" srcset="photos/${d.photo}-s.webp 900w, photos/${d.photo}.webp 1440w" sizes="(max-width:900px) 100vw, 50vw" width="1440" height="1080" alt="${d.alt}"><div><p class="mono">Day ${i + 1} of 3</p><h3>${d.title}</h3><p>${d.text}</p><dl>${d.stats.map(([k, v]) => `<div><dt class="mono">${k}</dt><dd>${v}</dd></div>`).join('')}</dl></div></article>
-  <ol class="line">${d.stops.map(([t, n, x, g]) => `<li><time>${t}</time><h3>${n}</h3><p>${x}</p><p class="mono tags">${g.join(' · ')}</p></li>`).join('')}</ol>`;
-  line = panel.querySelector('.line'); progress();
-}
-function progress() {
-  if (!line) return; const r = line.getBoundingClientRect(), y = clamp((innerHeight * 0.62 - r.top) / r.height);
-  line.style.setProperty('--p', y); for (const li of line.children) li.classList.toggle('hit', li.offsetTop <= y * r.height);
+  panel.innerHTML = `<div class="dayCard"><img loading="lazy" src="photos/${d.photo}.webp" srcset="photos/${d.photo}-s.webp 960w, photos/${d.photo}.webp 1440w" sizes="(max-width:760px) 100vw, 45vw" width="1440" height="1080" alt="${d.alt}"><p>${d.text}</p></div>
+  <ol class="line">${d.stops.map(([t, n, x]) => `<li><time>${t}</time><div><h3>${n}</h3><p>${x}</p></div></li>`).join('')}</ol>`;
 }
 tabs($('#dayTabs'), day); day(0);
-const panels = [$('#live'), $('#sleep')]; tabs($('#roomTabs'), i => panels.forEach((p, j) => p.hidden = i !== j));
 
 // ---------- floor plan, drawn from the same numbers as the 3D model ----------
-const V = { x: -10.2, y: -6.3, w: 21, h: 11.6 };
+const V = { x: -9.4, y: -6.5, w: 18.6, h: 11.9 };
 {
-  const r = (x0, x1, z0, z1, f, q = 0, more = '') => `<rect x="${x0}" y="${z0}" width="${x1 - x0}" height="${z1 - z0}" rx="${q}" fill="${f}" ${more}/>`;
-  const floor = { court: '#d9cfb6', bA: '#dfe5da', bB: '#dfe5da' };
-  const tree = (x, z, s) => `<g fill="#6f8f6a"><circle cx="${x}" cy="${z}" r="${s}" opacity=".35"/><circle cx="${x}" cy="${z}" r="${s * .66}" opacity=".5"/><circle cx="${x}" cy="${z}" r="${s * .3}"/></g>`;
-  const bed = (x0, x1, z0, z1, py) => r(x0, x1, z0, z1, '#fff', .12, 'stroke="#b88b5e" stroke-width=".1"') + r(x0 + .15, x0 + .55, z0 + .2, z0 + .95, '#7fb0ab', .1) + r(x0 + .15, x0 + .55, z0 + 1.05, z1 - .2, '#7fb0ab', .1);
+  const r = (x0, x1, z0, z1, f, q = 0, more = '') => `<rect x="${x0}" y="${z0}" width="${x1 - x0}" height="${z1 - z0}" rx="${q}" fill="${f}" ${more}/>`, thin = 'stroke="#18211e" stroke-width=".03"';
+  const plant = (x, z, s) => `<circle cx="${x}" cy="${z}" r="${s}" fill="#c3cfc0" stroke="#7f937e" stroke-width=".03"/>`;
+  const bed = (x0, x1, z0, z1) => r(x0, x1, z0, z1, '#fff', .04, thin) + r(x0 + .12, x0 + .55, z0 + .15, z0 + .95, '#fff', .06, thin) + r(x0 + .12, x0 + .55, z1 - .95, z1 - .15, '#fff', .06, thin) + r(x0 + .75, x1 - .02, z0 + .02, z1 - .02, '#e3e6e1');
   const text = (x, y, t) => `<text x="${x}" y="${y}">${t}</text>`;
+  // Measuring lines, as on a building plan: a line with a tick at each end and the size in the middle.
+  const across = (x0, x1, z, t) => `<path d="M${x0} ${z}H${x1}M${x0} ${z - .12}v.24M${x1} ${z - .12}v.24"/><text x="${(x0 + x1) / 2}" y="${z - .16}">${t}</text>`;
+  const down = (x, z0, z1, t) => `<path d="M${x} ${z0}V${z1}M${x - .12} ${z0}h.24M${x - .12} ${z1}h.24"/><text transform="translate(${x - .16} ${(z0 + z1) / 2}) rotate(-90)">${t}</text>`;
   $('#planSvg').setAttribute('viewBox', `${V.x} ${V.y} ${V.w} ${V.h}`);
-  $('#planSvg').innerHTML = r(V.x, 11, -6.3, 5.4, '#e9e4d0') + r(V.x, -6.95, -6.3, 5.4, '#cbd6b8') + r(6.25, 7.7, -6.1, 3.4, '#d3ccb9')
-    + Array.from({ length: 7 }, (_, i) => r(7.8 + i * .42, 8.1 + i * .42, -6.1, -4.95, '#c3baa3', .04)).join('')
-    + r(-6.95, 0, -5.4, 3.42, '#172a2a', .08) + r(-.2, 6.2, -4.5, 4.43, '#172a2a', .08)
-    + ROOMS.map(o => r(...o.box, floor[o.id] || '#f6f3e8')).join('')
-    + [[-.25, .05, -1.31, 0], [-2.7, -2.5, -.86, .17], [-2.7, -2.5, .37, 1.2], [-2.7, -2.5, -2.23, -1.37], [-2.7, -2.5, -4.58, -3.76], [5.95, 6.25, -1.31, -.16], [.28, 5.57, -.02, .22], [-7, -6.7, -3.75, -2.05], [-7, -6.2, -.55, 1.85]].map(d => r(...d, '#d9cfb6')).join('')
-    + r(3.256, 6.02, -4.32, -1.29, '#b8794f') + r(3.45, 5.85, -4.15, -1.5, '#cfcabb') + r(3.45, 4.1, -4.15, -1.5, '#ebe7da', .1) + r(3.45, 5.85, -4.15, -3.5, '#ebe7da', .1)
-    + r(0, .62, -4.32, -1.5, '#d9b9a2') + r(1.585, 2.44, -4.32, -1.48, '#fff', .05, 'stroke="#c9c1ac" stroke-width=".05"') + [-3.95, -3.25, -2.55, -1.85].map(z => r(2.55, 2.95, z - .22, z + .22, '#b8794f', .1)).join('')
-    + r(1.35, 5.88, 1.01, 3.25, '#eef0e4', .06) + r(1.55, 5.68, 1.21, 3.05, '#8bbdb0', .04)
-    + Array.from({ length: 60 }, (_, i) => { const u = i % 12, v = Math.floor(i / 12), c = (i * 7 + v * 5) % 11; return r(1.57 + u * .3425, 1.8825 + u * .3425, 1.23 + v * .364, 1.564 + v * .364, c < 2 ? '#0d5c5a' : c < 5 ? '#2f9189' : '#17807a', .02); }).join('')
-    + [1.9, 2.6, 3.3, 4.0, 4.7, 5.4].map((x, i) => tree(x, 3.8, i % 2 ? .3 : .24)).join('')
-    + bed(-5.62, -3.8, 1.15, 3.25) + bed(-6.22, -4.4, -3.23, -1.13)
-    + [[-9.5, -5.3, .7], [-7.8, -4.6, .5], [-9.3, -2.9, .5], [-9.6, 1.4, .6], [-7.8, 2.6, .5], [-9.2, 4.2, .75], [9.9, -2.6, .8], [8.8, 1.4, .6], [10, 3.4, .75], [9.2, -.6, .4]].map(q => tree(...q)).join('')
-    + text(-8.55, 1, 'Garden') + text(3.05, -.55, 'Living and dining') + text(-1.28, -1.3, 'Hallway') + text(3.5, .82, 'Pool court') + text(9.3, -4.45, 'Steps');
+  $('#planSvg').innerHTML = r(-9.2, -6.95, -5.4, 3.42, '#dfe5db') + r(6.2, 7.6, -5.4, 3.42, '#e3e4df')
+    + Array.from({ length: 7 }, (_, i) => r(7.6 + i * .2, 7.8 + i * .2, -5.4, -4.35, '#eceeea', 0, thin)).join('')
+    + r(-6.95, 0, -5.4, 3.42, '#18211e') + r(-.2, 6.2, -4.5, 4.43, '#18211e')
+    + ROOMS.map(o => r(...o.box, o.id === 'court' ? '#dcded9' : '#fbfbf9')).join('')
+    + [[-.25, .05, -1.31, 0], [-2.7, -2.5, -.86, .17], [-2.7, -2.5, .37, 1.2], [-2.7, -2.5, -2.23, -1.37], [-2.7, -2.5, -4.58, -3.76], [5.95, 6.25, -1.31, -.16], [.28, 5.57, -.02, .22], [-7, -6.7, -3.75, -2.05], [-7, -6.2, -.55, 1.85]].map(d => r(...d, '#fbfbf9')).join('')
+    + r(3.256, 6.02, -4.32, -1.29, '#e3e6e1', 0, thin) + r(3.45, 5.85, -4.15, -1.5, '#cfd3cd') + r(3.45, 4.1, -4.15, -1.5, '#fff', .05, thin) + r(3.45, 5.85, -4.15, -3.5, '#fff', .05, thin)
+    + r(0, .62, -4.32, -1.5, '#e3e6e1', 0, thin) + r(1.585, 2.44, -4.32, -1.48, '#fff', 0, thin) + [-3.95, -3.25, -2.55, -1.85].map(z => r(2.55, 2.95, z - .22, z + .22, '#fff', .06, thin)).join('')
+    + r(1.35, 5.88, 1.01, 3.25, '#fbfbf9', 0, thin) + r(1.55, 5.68, 1.21, 3.05, '#0e5a55') + `<path d="M${Array.from({ length: 11 }, (_, i) => `${1.894 + i * .344} 1.21V3.05`).join('M')}M${[1.578, 1.946, 2.314, 2.682].map(z => `1.55 ${z}H5.68`).join('M')}" stroke="#fff" stroke-opacity=".16" stroke-width=".02"/>`
+    + [1.7, 2.4, 3.1, 3.8, 4.5, 5.2, 5.75].map((x, i) => plant(x, 3.78, i % 2 ? .26 : .2)).join('') + bed(-5.62, -3.8, 1.15, 3.25) + bed(-6.22, -4.4, -3.23, -1.13)
+    + [[-8.7, -4.6, .34], [-8.6, -3.6, .26], [-8.75, -2.2, .34], [-8.6, 1.5, .3], [-8.75, 2.5, .36]].map(q => plant(...q)).join('')
+    + text(-8.05, .35, 'Garden') + text(4.6, -.55, 'Living and dining') + text(-1.28, -1.3, 'Hallway') + text(3.6, .72, 'Pool court') + text(8.3, -3.95, 'Steps')
+    + `<g class="size">${across(0, 6.02, -5, '6.0 m')}${across(-6.78, -2.68, -5.75, '4.1 m')}${across(1.55, 5.68, 4.95, 'Pool, 4.1 m')}${across(-6.28, -2.68, 3.95, '3.6 m')}${down(8.2, .2, 4.28, '4.1 m')}</g>`;
 }
 const pct = p => [(p.x - V.x) / V.w * 100, (p.z - V.y) / V.h * 100], tip = $('#tip');
 $('#pins').innerHTML = PINS.map((p, i) => { const [l, t] = pct(p); return `<button class="pin" style="left:${l}%;top:${t}%" aria-label="${p.name}"><span>${i + 1}</span></button>`; }).join('');
-$('#planList').innerHTML = PINS.map((p, i) => `<li><a href="./tour.html#${p.at}"><span class="n" aria-hidden="true">${i + 1}</span><span><strong>${p.name}</strong><small>${p.text}</small></span><span class="mono">${p.tag}</span></a></li>`).join('');
+$('#planList').innerHTML = PINS.map((p, i) => `<li><a href="./tour.html#${p.at}"><span class="n" aria-hidden="true">${i + 1}</span><span><strong>${p.name}</strong><small>${p.text}</small></span><span class="num">${p.size}</span></a></li>`).join('');
 const pins = $$('.pin'), rows = $$('#planList a'), planBox = $('.planBox');
 function show(i) {
   pins.forEach((e, j) => e.classList.toggle('on', i === j)); rows.forEach((e, j) => e.classList.toggle('on', i === j)); tip.classList.toggle('on', i >= 0); if (i < 0) return;
   const p = PINS[i], [l, t] = pct(p), bw = planBox.clientWidth, bh = planBox.clientHeight;
-  tip.innerHTML = `<span class="mono">${p.tag}</span><strong>${p.name}</strong><span class="more">${p.text}</span>`;
-  const x = clamp(bw * l / 100 - 114, 10, bw - 238), y = bh * t / 100, h = tip.offsetHeight;
+  tip.innerHTML = `<strong>${p.name}</strong><span class="more">${p.text}</span>`;
+  const x = clamp(bw * l / 100 - tip.offsetWidth / 2, 8, bw - tip.offsetWidth - 8), y = bh * t / 100, h = tip.offsetHeight;
   tip.style.left = `${x}px`; tip.style.top = `${clamp(y - h - 24 > 6 ? y - h - 24 : y + 24, 6, bh - h - 6)}px`;
 }
 [pins, rows].forEach(set => set.forEach((e, i) => { e.addEventListener('pointerenter', q => { if (q.pointerType === 'mouse') show(i); }); e.addEventListener('focus', () => show(i)); }));
@@ -145,10 +86,10 @@ document.addEventListener('click', e => {
 
 // ---------- season ----------
 const bars = $('#bars'), top = Math.max(...MONTHS.map(m => m.mm));
-bars.innerHTML = MONTHS.map((m, i) => `<button class="${m.best ? 'best' : ''}" style="--v:${m.mm / top};--i:${i}" aria-label="${m.name}, ${m.mm} millimetres of rain"><b>${m.mm}</b><i></i><span class="mono">${m.name.slice(0, 3)}</span></button>`).join('');
+bars.innerHTML = MONTHS.map(m => `<button class="${m.best ? 'best' : ''}" style="--v:${(m.mm / top).toFixed(3)}" aria-label="${m.name}, ${m.mm} millimetres of rain"><span class="col"><b>${m.mm}</b><i></i></span><span>${m.name.slice(0, 3)}</span></button>`).join('');
 function month(i) {
   const m = MONTHS[i]; [...bars.children].forEach((b, j) => b.setAttribute('aria-pressed', i === j));
-  $('#month').innerHTML = `<p class="mono">Month at a glance</p><h3>${m.name}<span class="mono">${m.tag}</span></h3><dl>${[['Day', `${m.hi}°`], ['Night', `${m.lo}°`], ['Rain', `${m.mm}<small>mm</small>`], ['Rainy days', m.days]].map(([k, v]) => `<div><dd>${v}</dd><dt class="mono">${k}</dt></div>`).join('')}</dl><p>${m.text}</p>`;
+  $('#month').innerHTML = `<h3>${m.name}</h3><p>${m.text}</p><dl class="spec">${[['Day', `${m.hi} °C`], ['Night', `${m.lo} °C`], ['Rain', `${m.mm} mm`], ['Rainy days', m.days]].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
 }
 [...bars.children].forEach((b, i) => { b.onclick = () => month(i); b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') month(i); }); }); month(new Date().getMonth());
 
@@ -169,10 +110,3 @@ $('#form').onsubmit = e => {
 };
 const contact = [['WhatsApp', CONTACT.whatsapp && `https://wa.me/${CONTACT.whatsapp}`], ['Email', CONTACT.email && `mailto:${CONTACT.email}`], ['Airbnb', CONTACT.airbnb]].filter(c => c[1]);
 if (contact.length) for (const [t, h] of contact) { const a = document.createElement('a'); a.href = h; a.textContent = t; $('#contact').append(a); } else $('#contact').remove();
-
-// ---------- run ----------
-let queued = false;
-const tick = () => { queued = false; nav.classList.toggle('on', scrollY > 24); draw(); progress(); };
-addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(tick); } }, { passive: true });
-addEventListener('resize', size); calm.addEventListener('change', size); size(); tick();
-$$('[data-rise]').forEach(h => seen.observe(h)); seen.observe(bars);

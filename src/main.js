@@ -46,8 +46,11 @@ function go(x, z, opt = {}) {
   walkTo = { pts, i: 1, v: opt.speed || 2.1, face: opt.face }; wake(); return true;
 }
 function fade(fn) { const f = $('#fade'); f.classList.add('on'); setTimeout(() => { fn(); wake(6); requestAnimationFrame(() => f.classList.remove('on')); }, calm ? 0 : 260); }
+function mark(id) { // the room you picked, kept in view in the bar
+  const bar = $('#rooms'); for (const b of bar.children) if (b.dataset.id === id) { b.setAttribute('aria-current', 'true'); bar.scrollTo({ left: b.offsetLeft - (bar.clientWidth - b.offsetWidth) / 2, behavior: calm ? 'auto' : 'smooth' }); } else b.removeAttribute('aria-current');
+}
 function visit(s) { // walk to a room that is near, jump to one that is far
-  document.querySelectorAll('#rooms button').forEach(b => b.dataset.id === s.id ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'));
+  mark(s.id);
   if (!calm && Math.hypot(s.p[0] - me.x, s.p[2] - me.z) < 9 && go(s.p[0], s.p[2], { speed: 3.2, face: { yaw: s.yaw * rad, pitch: s.pitch * rad, fov: s.fov || 62 } })) return;
   fade(() => { halt(); place(s); });
 }
@@ -156,6 +159,7 @@ async function still(o) {
   planUi = drawPlan($('#planSvg'), id => visit(SPOTS.find(s => s.id === id)));
   const asked = () => SPOTS.find(s => s.id === location.hash.slice(1)); place(asked() || SPOTS.find(s => s.id === 'living')); zone = zoneAt(me.x, me.z); applyGains(zone, 1); planUi.room(zone);
   for (const s of SPOTS) { const b = document.createElement('button'); b.textContent = s.name; b.dataset.id = s.id; b.onclick = () => visit(s); $('#rooms').append(b); }
+  mark((asked() || { id: 'living' }).id);
   const planBtn = $('#planBtn'), setPlan = v => { $('#plan').hidden = !v; planBtn.setAttribute('aria-expanded', v); }; planBtn.onclick = () => setPlan($('#plan').hidden); setPlan(innerWidth >= 1000 && !embed);
   addEventListener('hashchange', () => { const s = asked(); if (s) visit(s); });
   look(); world.greenery.cull(zone, me.x); order(zone, world); for (const m of world.mirrors) m.visible = m.userData.zone === zone; draw();

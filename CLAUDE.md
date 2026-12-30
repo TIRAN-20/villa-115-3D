@@ -5,6 +5,7 @@ A homepage (`index.html`) and a walkable three.js tour (`tour.html`) of a real r
 ## Where things are
 
 - `src/home/`: the homepage. `config.js` holds the booking contacts, `data.js` the days, floor plan and seasons, `openTour` in `home.js` puts the tour in the page
+- `tools/photos.mjs`: `node tools/photos.mjs FOLDER` turns `NN-name.jpg` files into the two sizes in `public/photos/`. If the sizes change, change the `srcset` widths in `index.html` and `home.js` too
 - `src/main.js`: the tour's camera, controls and frame loop, and `still()`, which freezes one exact moment
 - `src/files.js`: downloads the shapes and pictures. Phones get the half-size pictures in `public/villa/phone/`
 - `src/world.js`: builds the villa: materials, glass, mirrors, water, sky, and what each room reflects. `order` stops walls speckling through each other
@@ -35,3 +36,10 @@ A homepage (`index.html`) and a walkable three.js tour (`tour.html`) of a real r
 ## After a visual change
 
 Run `npm run shot` before and after, and look at both pictures yourself.
+
+## Look of the pages
+
+- The photos carry the colour. Everything round them is plain: pale plaster background, near-black text, one deep pool green for buttons, sizes and the chosen item. The colours are the variables at the top of `src/home/home.css` and `src/style.css`; keep the two the same.
+- One typeface, Instrument Sans, in 400 and 500. No capitals for labels, no coloured words in headings, no pills, badges, glows or gradients (the one shade is under the hero text, so it can be read).
+- The one special detail is the measuring line with the real room size, under the room photos and on the floor plan. Sizes come from `ROOMS` in `src/villa.js`.
+- Plain words that are true of this villa. No full stop after headings, labels and buttons.
